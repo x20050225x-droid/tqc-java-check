@@ -151,6 +151,31 @@ $('keys').addEventListener('click', e => {
   t.dispatchEvent(new Event('input'));
 });
 
+// ---- 電腦鍵盤：在程式框按 Tab 是縮排，不會跳到下面的按鈕 ----
+// Tab：插入 Tab（選取多行時整段縮排）；Shift+Tab：減少縮排
+$('code').addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  e.preventDefault();
+  const t = e.target, v = t.value, s = t.selectionStart, en = t.selectionEnd;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;                 // 第一行行首
+  const multi = v.slice(s, en).includes('\n');
+  if (!e.shiftKey && !multi) {
+    t.setRangeText('\t', s, en, 'end');
+  } else {
+    const le = en > s && v[en - 1] === '\n' ? en - 1 : en;    // 選到下一行行首時不算那一行
+    const block = v.slice(ls, le);
+    const lines = block.split('\n');
+    const out = e.shiftKey
+      ? lines.map(l => l.startsWith('\t') ? l.slice(1) : l.replace(/^ {1,3}/, ''))
+      : lines.map(l => '\t' + l);
+    const nb = out.join('\n');
+    t.setRangeText(nb, ls, le, 'preserve');
+    if (multi) { t.selectionStart = ls; t.selectionEnd = ls + nb.length; }
+    else { const d = lines[0].length - out[0].length; t.selectionStart = t.selectionEnd = Math.max(ls, s - d); }
+  }
+  t.dispatchEvent(new Event('input'));
+});
+
 // ---- 斷詞：把 Java 程式切成記號，註解和空白不算 ----
 const RE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\d+(?:\.\d+)?[fFdDlL]?|[A-Za-z_$\u0080-￿][\w$\u0080-￿]*|>>>=|<<=|>>=|\+\+|--|&&|\|\||[=!<>+\-*\/%&|^]=|->|::|\S/g;
 function lex(src) {
